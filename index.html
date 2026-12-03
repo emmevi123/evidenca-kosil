@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#245c4b">
+<meta name="description" content="Preprosta osebna evidenca prevzetih kosil.">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Evidenca kosil</title>
+<style>
+:root{color-scheme:light;--green:#245c4b;--green2:#e7f1ec;--ink:#1c2924;--muted:#6b7771;--line:#dce4df;--paper:#fff;--bg:#f4f7f5;--red:#a33b32}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--green);color:white;padding:18px 16px 16px}
+h1{font-size:21px;margin:0;font-weight:700}
+header p{margin:4px 0 0;color:#e0eee7;font-size:13px}
+main{max-width:620px;margin:0 auto;padding:14px 13px 36px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px #183a2810}
+.monthbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.monthbar h2{font-size:18px;margin:0;text-transform:capitalize}
+button{font:inherit;cursor:pointer}
+.navbtn{border:1px solid var(--line);background:white;border-radius:10px;width:42px;height:40px;color:var(--green);font-size:21px}
+.weekdays,.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.weekdays{margin:14px 0 6px;text-align:center;color:var(--muted);font-size:12px;font-weight:650}
+.day{min-height:62px;border:1px solid var(--line);border-radius:10px;background:white;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;color:var(--ink)}
+.day.out{opacity:.34}
+.day.selected{border:2px solid var(--green);background:var(--green2);padding:5px 1px}
+.day.today .num{text-decoration:underline;text-underline-offset:3px}
+.num{font-size:13px}
+.count{font-size:14px;font-weight:750;color:var(--green);min-height:17px}
+.count.zero{color:var(--muted);font-weight:600}
+.legend{font-size:12px;color:var(--muted);margin:10px 1px 0}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{background:var(--green2);border-radius:12px;padding:12px}
+.metric small{display:block;color:#52675d;font-size:12px}
+.metric strong{display:block;font-size:25px;color:var(--green);margin-top:3px}
+.selectedline{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.selectedline h3{margin:0;font-size:16px}
+.selectedline small{color:var(--muted)}
+.entry{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+.stepper{display:flex;align-items:center;gap:9px}
+.stepper button{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:white;font-size:23px;color:var(--green)}
+.stepper input{width:66px;height:42px;text-align:center;font-size:20px;font-weight:700;border:1px solid var(--line);border-radius:10px;color:var(--ink)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+.primary,.secondary,.danger{border:0;border-radius:11px;padding:11px 14px;font-weight:650}
+.primary{background:var(--green);color:white}
+.secondary{background:#edf2ef;color:var(--green)}
+.danger{background:#fbefed;color:var(--red)}
+.note{font-size:12px;color:var(--muted);margin:9px 1px 0}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.tools button,.filelabel{font-size:13px}
+.filelabel{display:inline-flex;align-items:center;background:#edf2ef;color:var(--green);border-radius:11px;padding:11px 14px;font-weight:650;cursor:pointer}
+input[type=file]{display:none}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:5px 0 18px}
+@media(min-width:480px){.day{min-height:70px}.card{padding:16px}}
+</style>
+</head>
+<body>
+<header><h1>Evidenca kosil</h1><p>Preprost pregled prevzetih kosil</p></header>
+<main>
+<section class="card">
+  <div class="monthbar">
+    <button class="navbtn" id="prev" aria-label="Prejšnji mesec">‹</button>
+    <h2 id="monthTitle"></h2>
+    <button class="navbtn" id="next" aria-label="Naslednji mesec">›</button>
+  </div>
+  <div class="weekdays"><span>P</span><span>T</span><span>S</span><span>Č</span><span>P</span><span>S</span><span>N</span></div>
+  <div class="calendar" id="calendar"></div>
+  <p class="legend">Število v kvadratku pomeni vpisana kosila. Prazno = še ni vpisano; 0 = izrecno brez kosil.</p>
+</section>
+<section class="card">
+  <div class="selectedline">
+    <div><h3 id="selectedDate"></h3><small id="entryStatus">Izberi število kosil</small></div>
+    <div class="stepper">
+      <button id="minus" aria-label="Zmanjšaj">−</button>
+      <input id="countInput" type="number" min="0" max="99" inputmode="numeric" value="0" aria-label="Število kosil">
+      <button id="plus" aria-label="Povečaj">+</button>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="primary" id="save">Shrani vnos</button>
+    <button class="secondary" id="clear">Odstrani vnos</button>
+  </div>
+  <p class="note">Za dan brez kosil shrani vrednost 0. »Odstrani vnos« pomeni, da podatek za ta dan še ni evidentiran.</p>
+</section>
+<section class="card">
+  <div class="summary">
+    <div class="metric"><small>Teden (ponedeljek–nedelja)</small><strong id="weekTotal">0</strong><small id="weekRange"></small></div>
+    <div class="metric"><small>Izbrani mesec</small><strong id="monthTotal">0</strong><small id="monthSub"></small></div>
+  </div>
+</section>
+<section class="card">
+  <strong>Podatki in varnostna kopija</strong>
+  <p class="note">Podatki so shranjeni samo v tem brskalniku na tej napravi.</p>
+  <div class="tools" style="margin-top:12px">
+    <button class="secondary" id="csv">Izvozi CSV</button>
+    <button class="secondary" id="backup">Varnostna kopija</button>
+    <label class="filelabel" for="restoreFile">Obnovi kopijo</label>
+    <input id="restoreFile" type="file" accept="application/json,.json">
+  </div>
+  <p class="note">Priporočam, da občasno shraniš varnostno kopijo, zlasti pred menjavo ali ponastavitvijo telefona.</p>
+</section>
+<footer>Evidenca kosil · podatki ostanejo na tvoji napravi</footer>
+</main>
+<script>
+(() => {
+  const STORE = 'evidenca-kosil-v1';
+  const $ = id => document.getElementById(id);
+  const today = new Date();
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const parse = key => { const [y,m,d]=key.split('-').map(Number); return new Date(y,m-1,d); };
+  const monthFmt = new Intl.DateTimeFormat('sl-SI',{month:'long',year:'numeric'});
+  const dateFmt = new Intl.DateTimeFormat('sl-SI',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  let data = {};
+  try { data = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch(e) { data = {}; }
+  let view = new Date(today.getFullYear(),today.getMonth(),1);
+  let selected = iso(today);
+  let draft = Object.prototype.hasOwnProperty.call(data,selected) ? data[selected] : 0;
+  function persist(){ localStorage.setItem(STORE,JSON.stringify(data)); }
+  function weekStart(d){ const x=new Date(d); x.setDate(x.getDate()-((x.getDay()+6)%7)); x.setHours(0,0,0,0); return x; }
+  function sumBetween(a,b){ let n=0; for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1)){const k=iso(d); if(Object.prototype.hasOwnProperty.call(data,k)) n+=Number(data[k])||0;} return n; }
+  function render(){
+    $('monthTitle').textContent=monthFmt.format(view);
+    const first=new Date(view.getFullYear(),view.getMonth(),1);
+    const start=weekStart(first);
+    const cal=$('calendar'); cal.innerHTML='';
+    for(let i=0;i<42;i++){
+      const d=new Date(start); d.setDate(start.getDate()+i);
+      const key=iso(d), has=Object.prototype.hasOwnProperty.call(data,key);
+      const b=document.createElement('button');
+      b.className='day'+(d.getMonth()!==view.getMonth()?' out':'')+(key===selected?' selected':'')+(key===iso(today)?' today':'');
+      b.type='button'; b.setAttribute('aria-label',`${dateFmt.format(d)}: ${has?data[key]+' kosil':'brez vnosa'}`);
+      const num=document.createElement('span'); num.className='num'; num.textContent=d.getDate();
+      const count=document.createElement('span'); count.className='count'+(has&&Number(data[key])===0?' zero':''); count.textContent=has?data[key]:'·';
+      b.append(num,count); b.addEventListener('click',()=>{selected=key; draft=has?Number(data[key]):0; render();});
+      cal.appendChild(b);
+    }
+    const sd=parse(selected);
+    $('selectedDate').textContent=dateFmt.format(sd);
+    const exists=Object.prototype.hasOwnProperty.call(data,selected);
+    $('entryStatus').textContent=exists?'Vpisano':'Še ni vnosa';
+    $('countInput').value=draft;
+    const ws=weekStart(sd), we=new Date(ws); we.setDate(ws.getDate()+6);
+    $('weekTotal').textContent=sumBetween(ws,we);
+    $('weekRange').textContent=`${ws.getDate()}.${ws.getMonth()+1}. – ${we.getDate()}.${we.getMonth()+1}.`;
+    const ms=new Date(view.getFullYear(),view.getMonth(),1), me=new Date(view.getFullYear(),view.getMonth()+1,0);
+    $('monthTotal').textContent=sumBetween(ms,me);
+    $('monthSub').textContent=`${Object.keys(data).filter(k=>{const d=parse(k);return d.getFullYear()===view.getFullYear()&&d.getMonth()===view.getMonth();}).length} dni z vnosom`;
+  }
+  $('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render();};
+  $('next').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render();};
+  $('minus').onclick=()=>{draft=Math.max(0,Number(draft)||0);draft=Math.max(0,draft-1);$('countInput').value=draft;};
+  $('plus').onclick=()=>{draft=Math.min(99,(Number(draft)||0)+1);$('countInput').value=draft;};
+  $('countInput').addEventListener('input',e=>{draft=Math.max(0,Math.min(99,Math.floor(Number(e.target.value)||0)));});
+  $('save').onclick=()=>{const v=Math.max(0,Math.min(99,Math.floor(Number($('countInput').value)||0)));data[selected]=v;draft=v;persist();render();};
+  $('clear').onclick=()=>{delete data[selected];draft=0;persist();render();};
+  function download(name,content,type){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+  $('csv').onclick=()=>{const rows=[['Datum','Število kosil'],...Object.keys(data).sort().map(k=>[k,data[k]])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join('\r\n');download('evidenca-kosil.csv',csv,'text/csv;charset=utf-8');};
+  $('backup').onclick=()=>download('evidenca-kosil-varnostna-kopija.json',JSON.stringify({app:'evidenca-kosil',version:1,entries:data},null,2),'application/json');
+  $('restoreFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const obj=JSON.parse(await f.text());const entries=obj.entries||obj;if(!entries||typeof entries!=='object'||Array.isArray(entries))throw Error();for(const [k,v] of Object.entries(entries)){if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||!Number.isInteger(Number(v))||Number(v)<0||Number(v)>99)throw Error();}if(confirm('Obnovim podatke iz kopije? Obstoječi vnosi bodo združeni s kopijo; enaki datumi iz kopije bodo prepisali trenutne.')){data={...data,...entries};persist();render();alert('Kopija je obnovljena.');}}catch(err){alert('Datoteka ni veljavna varnostna kopija evidence kosil.');}e.target.value='';};
+  if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  render();
+})();
+</script>
+</body>
+</html>
